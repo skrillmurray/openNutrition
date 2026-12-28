@@ -21,5 +21,5 @@ test('find a restaurant meal on the web and log it', async ({ page }) => {
   await expect(amount).toContainText('Italian B.M.T., Footlong')
   await amount.getByRole('button', { name: /^Log/ }).click()
   await page.goto('/')
-  await expect(page.locator('section[aria-label="Lunch"]').getByText('Italian B.M.T.', { exact: false })).toBeVisible()
+  await expect(page.locator('section[aria-label="Lunch"]').getByText('Italian B.M.T.', { exact: false }).first()).toBeVisible()
 })

@@ -84,6 +84,31 @@ export function isOfficial(url: string, query: string): boolean {
   return words.includes(label)
 }
 
+const firstWord = (s: string | null) => (s ?? '').trim().split(/\s+/)[0] ?? ''
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** The name without the brand in front ("Subway Footlong Italian B.M.T." -> "Footlong Italian B.M.T."). */
+function cleanName(name: string, brand: string | null): string {
+  let n = name.trim()
+  for (const b of [brand?.trim(), firstWord(brand)].filter((x): x is string => !!x && x.length >= 2)) {
+    const re = new RegExp(`^(${escape(b)}(['’]s)?[\\s:,\\-–]+)+`, 'i')
+    if (re.test(n) && n.replace(re, '').trim()) n = n.replace(re, '').trim()
+  }
+  return n
+}
+
+/** "Italian B.M.T., Footlong": the size added only when the name does not say it already. */
+export function nameWithSize(i: { name: string; size: string | null }): string {
+  return i.size && !i.name.toLowerCase().includes(i.size.toLowerCase()) ? `${i.name}, ${i.size}` : i.name
+}
+
+/** "Subway Italian B.M.T., Footlong" */
+export function itemTitle(i: { brand: string | null; name: string; size: string | null }): string {
+  return [i.brand, nameWithSize(i)].filter(Boolean).join(' ')
+}
+
+const VAGUE_SERVING = /^(serving( size)?|portion|1 serving|amount per serving|per serving)?$/i
+
 export function verifyItem(item: WebItem, pages: WebPage[], query: string, now = new Date()): CheckedItem | null {
   const page = pages[item.page]
   if (!page) return null
@@ -94,12 +119,17 @@ export function verifyItem(item: WebItem, pages: WebPage[], query: string, now =
     if (typeof v === 'number' && v >= 0 && near(found, v)) nutrients[k] = v
   }
   if (nutrients.energy === undefined) return null
-  const grams = item.servingGrams !== null && near(found, item.servingGrams) ? item.servingGrams : null
+  // a weight the page states, and one that can be right (no food has more than 900 kcal in 100 g)
+  const g = item.servingGrams
+  const grams = g !== null && g >= 10 && (nutrients.energy * 100) / g <= 900 && near(found, g) ? g : null
+  const brand = item.brand?.trim() || null
+  const size = item.size?.trim() || null
+  const label = item.servingLabel.trim()
   return {
-    name: item.name.trim(),
-    brand: item.brand?.trim() || null,
-    size: item.size?.trim() || null,
-    servingLabel: item.servingLabel.trim() || item.size?.trim() || '1 serving',
+    name: cleanName(item.name, brand),
+    brand,
+    size,
+    servingLabel: VAGUE_SERVING.test(label) ? (size ? `1 ${size.toLowerCase()}` : '1 serving') : label,
     servingGrams: grams,
     nutrients,
     sourceUrl: page.url,
@@ -109,7 +139,15 @@ export function verifyItem(item: WebItem, pages: WebPage[], query: string, now =
   }
 }
 
-const keyOf = (i: CheckedItem) => `${squash(i.brand ?? '')}|${squash(i.name)}|${squash(i.size ?? '')}`
+// The same item however a page writes it: brand by its first word, the name without brand or size.
+function keyOf(i: CheckedItem): string {
+  const brand = squash(firstWord(i.brand))
+  const size = squash(i.size ?? '')
+  let name = squash(i.name)
+  if (brand && name.startsWith(brand) && name.length > brand.length) name = name.slice(brand.length)
+  if (size) name = name.split(size).join('')
+  return `${brand}|${name}|${size}`
+}
 
 export function groupItems(items: CheckedItem[]): WebGroup[] {
   const groups = new Map<string, WebGroup>()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { domainOf, groupItems, isOfficial, numbersIn, verifyItem, type CheckedItem, type WebItem } from '@/lib/webNutrition'
+import { domainOf, groupItems, isOfficial, itemTitle, numbersIn, verifyItem, type CheckedItem, type WebItem } from '@/lib/webNutrition'
 
 const page = {
   url: 'https://fastfoodnutrition.org/subway/italian-bmt/footlong',
@@ -73,5 +73,35 @@ describe('groupItems', () => {
   })
   it('keeps one option per source domain', () => {
     expect(groupItems([c({}), c({})])[0].options).toHaveLength(1)
+  })
+})
+
+describe('what the model writes, tidied (seen with a real local model)', () => {
+  const pg = { url: 'https://fastfoodnutrition.org/x', text: 'Footlong Italian B.M.T. 720 calories. Serving Size 426 g. 1 Bowl 580 calories' }
+  it('does not repeat the brand or the size in the title', () => {
+    const c = verifyItem(item({ name: 'Subway Footlong Italian B.M.T.', brand: 'Subway', nutrients: { energy: 720 } }), [pg], 'subway')!
+    expect(c.name).toBe('Footlong Italian B.M.T.')
+    expect(itemTitle(c)).toBe('Subway Footlong Italian B.M.T.')
+    expect(itemTitle({ brand: 'Subway', name: 'Italian B.M.T.', size: 'Footlong' })).toBe('Subway Italian B.M.T., Footlong')
+  })
+  it('replaces a serving label that says nothing', () => {
+    expect(verifyItem(item({ servingLabel: 'Serving Size', nutrients: { energy: 720 } }), [pg], 'subway')!.servingLabel).toBe('1 footlong')
+    expect(verifyItem(item({ size: null, servingLabel: 'Serving Size', nutrients: { energy: 720 } }), [pg], 'subway')!.servingLabel).toBe('1 serving')
+  })
+  it('drops a serving weight that cannot be right', () => {
+    expect(verifyItem(item({ servingGrams: 1, nutrients: { energy: 580 } }), [pg], 'chipotle')!.servingGrams).toBeNull()
+    expect(verifyItem(item({ servingGrams: 426, nutrients: { energy: 720 } }), [pg], 'subway')!.servingGrams).toBe(426)
+  })
+  it('puts the same item in one group however the brand and size are written', () => {
+    const base = { servingLabel: '1 bowl', servingGrams: null, official: false, foundAt: '2026-12-27' }
+    const g = groupItems([
+      { ...base, name: 'Chicken Burrito Bowl', brand: 'Chipotle', size: null, nutrients: { energy: 580 }, sourceUrl: 'https://a.example/', domain: 'a.example' },
+      { ...base, name: 'Chipotle Chicken Burrito Bowl', brand: 'Chipotle Mexican Grill', size: null, nutrients: { energy: 855 }, sourceUrl: 'https://b.example/', domain: 'b.example' },
+      { ...base, name: 'Footlong Italian B.M.T.', brand: 'Subway', size: 'Footlong', nutrients: { energy: 720 }, sourceUrl: 'https://a.example/', domain: 'a.example' },
+      { ...base, name: 'Italian B.M.T.', brand: 'Subway', size: 'Footlong', nutrients: { energy: 730 }, sourceUrl: 'https://b.example/', domain: 'b.example' },
+    ])
+    expect(g).toHaveLength(2)
+    expect(g[0].disagree).toBe(true)
+    expect(g[1].options).toHaveLength(2)
   })
 })

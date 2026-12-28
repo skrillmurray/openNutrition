@@ -2,7 +2,7 @@
 // "Find on the web": the server reads a few pages, the AI lists the menu items on them, and only
 // numbers that are on the page stay. Picking one keeps it as your own food and opens it for logging.
 import { useEffect, useState } from 'react'
-import type { CheckedItem, WebGroup } from '@/lib/webNutrition'
+import { itemTitle, type CheckedItem, type WebGroup } from '@/lib/webNutrition'
 import { api, ApiError } from '@/lib/client/api'
 import type { Food } from '@/lib/client/types'
 import { useApp } from './AppProvider'
@@ -61,7 +61,7 @@ export function WebLookupSheet({ query, onClose, onPicked, onDescribe }: { query
         </div>
       )}
       {groups?.map((g) => {
-        const title = `${[g.brand, g.name].filter(Boolean).join(' ')}${g.size ? `, ${g.size}` : ''}`
+        const title = itemTitle(g)
         return (
           <section key={g.key} className="sect-b mb-3" aria-label={title}>
             <div className="lrow">
@@ -74,7 +74,7 @@ export function WebLookupSheet({ query, onClose, onPicked, onDescribe }: { query
               <div key={o.domain} className="lrow">
                 <button className="lrow-m tap text-left" style={{ flex: 1 }} disabled={!!saving} onClick={() => void pick(o)}>
                   <span className="lrow-t">{saving === idOf(o) ? t('web.saving') : macros(o)}</span>
-                  <span className="lrow-s">{t('web.source', { domain: o.domain })} · {o.official ? t('web.official') : t('web.thirdParty')}</span>
+                  <span className="lrow-s">{o.servingLabel} · {t('web.source', { domain: o.domain })} · {o.official ? t('web.official') : t('web.thirdParty')}</span>
                 </button>
                 <a className="lrow-i" style={{ '--tint': o.official ? 'var(--green)' : 'var(--orange)' } as React.CSSProperties} href={o.sourceUrl} target="_blank" rel="noreferrer noopener" aria-label={o.domain}>
                   <Icon name={o.official ? 'checkCircle' : 'globe'} />

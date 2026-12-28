@@ -6,7 +6,7 @@ import { foods } from '@/db/schema'
 import type { Food } from './service'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
-import { WEB_NUTRIENTS, type CheckedItem } from '@/lib/webNutrition'
+import { nameWithSize, WEB_NUTRIENTS, type CheckedItem } from '@/lib/webNutrition'
 import type { User } from '@/server/session'
 import { LICENSES } from '../sources/licenses'
 import { searchKey } from './text'
@@ -29,7 +29,7 @@ export async function saveWebFood(db: Db, user: User, item: CheckedItem): Promis
   const perServing = cleanNutrients(item.nutrients)
   const grams = item.servingGrams
   const nutrients = grams ? cleanNutrients(Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, Math.round((v * 100) / grams * 10) / 10]))) : perServing
-  const name = item.size && !item.name.toLowerCase().includes(item.size.toLowerCase()) ? `${item.name}, ${item.size}` : item.name
+  const name = nameWithSize(item)
   const servings = grams ? [{ id: 's1', label: item.servingLabel, quantity: grams, unit: 'g' as const }] : [{ id: 's1', label: item.servingLabel, quantity: 1, unit: 'serving' as const }]
   const [row] = await db
     .insert(foods)
