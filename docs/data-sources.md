@@ -98,6 +98,15 @@ npm run import:csv -- --delete --id=ifct                               # the who
 - US Supplement Facts declare vitamins and minerals as the nutrient amount, so mineral/vitamin rows are stored
   as declared elemental amounts. Non-nutrient ingredients keep their amount but do not add to nutrient totals.
 
+## Web pages (Find on the web)
+
+When `WEB_SEARCH_URL` is set, a search can ask the web for a restaurant or chain meal. The server searches,
+reads up to four pages (the chain's own site first), and the AI lists the menu items it finds. Only numbers that
+appear on the cited page are kept. A picked item is saved as the person's own food, with the page and the date
+in its attribution, and is reviewed like any other contribution before others see it. Chains often block
+automated requests to their own sites, so many items come from third-party nutrition sites; the app labels
+which is which.
+
 ## Refreshing datasets
 
 1. Download the new file into `./imports` (Compose mounts it read-only into the tools container).

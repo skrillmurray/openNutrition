@@ -20,6 +20,7 @@ Everything is in [`.env.example`](.env.example) with a comment per line. The one
 | `OFF_ENABLED`, `OFF_USER_AGENT` | `true`, placeholder | Open Food Facts lookups; put a real contact in the user agent |
 | `USDA_ENABLED`, `USDA_API_KEY` | `false` | Live USDA search (bulk import needs no key) |
 | `DSLD_ENABLED` | `true` | NIH supplement label search |
+| `WEB_SEARCH_URL` | empty | SearXNG base URL for "Find on the web" (restaurant and chain meals). Its `settings.yml` must allow `json` under `search.formats`. Needs an AI provider. Pages are only fetched from public addresses: [data-sources.md](data-sources.md#web-pages-find-on-the-web) |
 | `AI_PROVIDER` | `none` | `ollama`, `anthropic` (Claude), `openai-compatible` or `mock`; the admin can also set it in the app |
 | `CLAUDE_CODE_BRIDGE_URL`, `CLAUDE_CODE_BRIDGE_SECRET` | none | Photos through Claude Code on this server with your own Claude plan, for your own account only: [docs/CLAUDE_CODE.md](CLAUDE_CODE.md) |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | none, `claude-opus-5-5` | Claude for meal photos and labels, with an API key from console.anthropic.com (billed per photo). A Claude.ai subscription cannot be used: Anthropic does not allow those in other apps |

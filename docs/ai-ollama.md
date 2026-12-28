@@ -58,3 +58,10 @@ the provider. If you run Ollama on a machine you do not control, set `AI_IS_THIR
 behaviour.
 
 `AI_PROVIDER=mock` returns a canned answer and is meant for tests and demos only.
+
+## Find on the web
+
+"Find on the web" (with `WEB_SEARCH_URL`, see [data-sources.md](data-sources.md#web-pages-find-on-the-web)) gives
+the model parts of a few web pages at once, about 8,000 tokens. The Ollama provider asks for that much context
+itself. An OpenAI-compatible server (llama.cpp, vLLM, LM Studio) must be started with at least that much
+context, or the answer comes back cut off.
