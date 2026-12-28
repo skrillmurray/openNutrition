@@ -10,6 +10,7 @@ import { useApp } from './AppProvider'
 import { SwipeRow } from './SwipeRow'
 import { FoodRow } from './FoodRow'
 import { DescribeSheet } from './DescribeSheet'
+import { WebLookupSheet } from './WebLookupSheet'
 import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import Icon from './Icon'
 import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText, Tip } from './ui'
@@ -150,7 +151,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
       )}
 
       {searching ? (
-        <SearchResults q={dq} category={category} byProtein={byProtein} onPick={(f) => pick(f, 'search')} pickedIds={pickedIds} />
+        <SearchResults q={dq} category={category} byProtein={byProtein} onPick={(f) => pick(f, 'search')} pickedIds={pickedIds} onDescribe={() => setDescribing(true)} />
       ) : (
         <>
           <div className="seg-range" data-tour="add-tabs">
@@ -257,13 +258,14 @@ function localMatches(q: string, list: Food[]): Food[] {
   })
 }
 
-function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: string; category: string | null; byProtein?: boolean; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
+function SearchResults({ q, category, byProtein, onPick, pickedIds, onDescribe }: { q: string; category: string | null; byProtein?: boolean; onPick: (f: Food) => void; pickedIds?: Set<string> | null; onDescribe?: () => void }) {
   const { t, user } = useApp()
   const [page, setPage] = useState(1)
   const [seen, setSeen] = useState(q + '|' + category + '|' + byProtein)
   const [online, setOnline] = useState<{ provider: string; items: Food[]; country?: string | null } | null>(null)
   const [onlineBusy, setOnlineBusy] = useState(false)
   const [onlineError, setOnlineError] = useState<ApiError | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
   // a new query starts again on page one, without the previous online results
   if (seen !== q + '|' + category + '|' + byProtein) {
     setSeen(q + '|' + category + '|' + byProtein)
@@ -349,6 +351,13 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
           )}
+          {live('web') && q.trim().length >= 3 && (
+            <button className="lrow tap" onClick={() => setWebOpen(true)}>
+              <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="globe" /></span>
+              <span className="lrow-m"><span className="lrow-t">{t('web.find', { q: q.trim() })}</span><span className="lrow-s">{t('web.findHint')}</span></span>
+              <span className="lrow-c"><Icon name="chevronRight" /></span>
+            </button>
+          )}
           <Link className="lrow tap" href={`/contribute?name=${encodeURIComponent(q)}`}>
             <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="plusCircle" /></span>
             <span className="lrow-m"><span className="lrow-t">{t('add.contribute')}</span></span>
@@ -363,6 +372,7 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
           {online.items.length === 0 ? <Empty icon="globe" title={t('add.noResults')} /> : <section className="sect-b">{online.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} />)}</section>}
         </>
       )}
+      {webOpen && <WebLookupSheet query={q.trim()} onClose={() => setWebOpen(false)} onPicked={(f) => { setWebOpen(false); onPick(f) }} onDescribe={onDescribe ? () => { setWebOpen(false); onDescribe() } : undefined} />}
     </>
   )
 }

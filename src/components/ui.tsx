@@ -377,7 +377,7 @@ export function Empty({ icon = 'leaf', title, children, action }: { icon?: strin
 
 type AiErr = 'unavailable' | 'timeout' | 'bad_response' | 'auth' | 'billing' | 'rate_limit' | 'overloaded' | 'too_large' | 'refused' | 'model'
 const AI_ERRS: AiErr[] = ['unavailable', 'timeout', 'bad_response', 'auth', 'billing', 'rate_limit', 'overloaded', 'too_large', 'refused', 'model']
-type ErrT = (k: 'common.offline' | 'common.error' | 'common.retry' | 'error.provider' | 'error.rateLimited' | 'error.notFound' | 'error.invalid' | 'error.ai' | `error.ai.${AiErr}`) => string
+type ErrT = (k: 'common.offline' | 'common.error' | 'common.retry' | 'error.provider' | 'error.rateLimited' | 'error.notFound' | 'error.invalid' | 'error.ai' | 'error.searchUnavailable' | `error.ai.${AiErr}`) => string
 
 /**
  * A message people can read: server texts are English and technical ("Open Food Facts answered
@@ -392,6 +392,7 @@ export function errorText(e: unknown, t: ErrT, locale?: string): string {
   const ai = e.code.startsWith('ai_') ? (e.code.slice(3) as AiErr) : null
   if (ai && AI_ERRS.includes(ai)) return t(`error.ai.${ai}`)
   if (e.status === 429 || e.code.endsWith('rate_limited')) return t('error.rateLimited')
+  if (e.code === 'search_unavailable') return t('error.searchUnavailable')
   if (e.code.startsWith('provider_') || e.code === 'opengym_unreachable' || e.code.startsWith('off_') || e.code === 'upstream') return t('error.provider')
   if (e.code.startsWith('ai_')) return t('error.ai')
   if (e.status >= 500) return t('common.error')
