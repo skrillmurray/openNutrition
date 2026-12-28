@@ -1,0 +1,129 @@
+// Numbers an AI read off a web page are only kept when they are really on that page. Pure: no I/O.
+
+export const WEB_NUTRIENTS = ['energy', 'protein', 'carbohydrate', 'fat', 'saturated_fat', 'sugars', 'fibre', 'sodium'] as const
+export type WebNutrient = (typeof WEB_NUTRIENTS)[number]
+
+export interface WebItem {
+  name: string
+  brand: string | null
+  size: string | null
+  servingLabel: string
+  servingGrams: number | null
+  nutrients: Partial<Record<WebNutrient, number>>
+  /** index into the pages the model was given */
+  page: number
+}
+
+export interface WebPage {
+  url: string
+  text: string
+}
+
+export interface CheckedItem {
+  name: string
+  brand: string | null
+  size: string | null
+  servingLabel: string
+  servingGrams: number | null
+  nutrients: Partial<Record<WebNutrient, number>>
+  sourceUrl: string
+  domain: string
+  /** the page is on the chain's own site */
+  official: boolean
+  /** YYYY-MM-DD */
+  foundAt: string
+}
+
+export interface WebGroup {
+  key: string
+  name: string
+  brand: string | null
+  size: string | null
+  /** official first, then in the order found; one per domain */
+  options: CheckedItem[]
+  /** energy differs by more than 10% between options */
+  disagree: boolean
+}
+
+// A plain space never groups digits: table cells side by side ("720 360") are two numbers.
+const GROUPED = /\d{1,3}(?:[,.'  ]\d{3})+(?:[.,]\d+)?/g
+const PLAIN = /\d+(?:[.,]\d+)?/g
+
+/** Every number in a text, read the ways a nutrition page writes them (1,250 · 1.250 · 2.5 · 2,5). */
+export function numbersIn(text: string): Set<number> {
+  const out = new Set<number>()
+  for (const m of text.matchAll(GROUPED)) {
+    const raw = m[0]
+    const lastSep = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','))
+    const tail = raw.slice(lastSep + 1)
+    // 1,250 or 1.250: a thousands group; 1,250.5: thousands plus decimals
+    out.add(Number(tail.length === 3 ? raw.replace(/[,.'  ]/g, '') : `${raw.slice(0, lastSep).replace(/[,.'  ]/g, '')}.${tail}`))
+  }
+  for (const m of text.matchAll(PLAIN)) out.add(Number(m[0].replace(',', '.')))
+  out.delete(NaN)
+  return out
+}
+
+const near = (found: Set<number>, v: number) => found.has(v) || found.has(Math.round(v)) || found.has(Math.round(v * 10) / 10)
+
+export function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
+const squash = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '')
+
+/** Is this page on the chain's own site? Its domain's first label is one of the query's words. */
+export function isOfficial(url: string, query: string): boolean {
+  const label = squash(domainOf(url).split('.')[0] ?? '')
+  if (label.length < 3) return false
+  const words = query.split(/\s+/).map(squash).filter((w) => w.length >= 3)
+  return words.includes(label)
+}
+
+export function verifyItem(item: WebItem, pages: WebPage[], query: string, now = new Date()): CheckedItem | null {
+  const page = pages[item.page]
+  if (!page) return null
+  const found = numbersIn(page.text)
+  const nutrients: Partial<Record<WebNutrient, number>> = {}
+  for (const k of WEB_NUTRIENTS) {
+    const v = item.nutrients[k]
+    if (typeof v === 'number' && v >= 0 && near(found, v)) nutrients[k] = v
+  }
+  if (nutrients.energy === undefined) return null
+  const grams = item.servingGrams !== null && near(found, item.servingGrams) ? item.servingGrams : null
+  return {
+    name: item.name.trim(),
+    brand: item.brand?.trim() || null,
+    size: item.size?.trim() || null,
+    servingLabel: item.servingLabel.trim() || item.size?.trim() || '1 serving',
+    servingGrams: grams,
+    nutrients,
+    sourceUrl: page.url,
+    domain: domainOf(page.url),
+    official: isOfficial(page.url, query),
+    foundAt: now.toISOString().slice(0, 10),
+  }
+}
+
+const keyOf = (i: CheckedItem) => `${squash(i.brand ?? '')}|${squash(i.name)}|${squash(i.size ?? '')}`
+
+export function groupItems(items: CheckedItem[]): WebGroup[] {
+  const groups = new Map<string, WebGroup>()
+  for (const i of items) {
+    const key = keyOf(i)
+    let g = groups.get(key)
+    if (!g) groups.set(key, (g = { key, name: i.name, brand: i.brand, size: i.size, options: [], disagree: false }))
+    if (g.options.some((o) => o.domain === i.domain)) continue
+    g.options.push(i)
+  }
+  for (const g of groups.values()) {
+    g.options.sort((a, b) => Number(b.official) - Number(a.official))
+    const e = g.options.map((o) => o.nutrients.energy!)
+    g.disagree = e.length > 1 && Math.max(...e) > Math.min(...e) * 1.1
+  }
+  return [...groups.values()]
+}
