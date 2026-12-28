@@ -51,6 +51,12 @@ describe('domains', () => {
     expect(isOfficial('https://fastfoodnutrition.org/subway/x', 'subway footlong')).toBe(false)
     expect(isOfficial('https://www.mcdonalds.com/us/x', "McDonald's big mac")).toBe(true)
   })
+  it('joins a brand written as two or three words, but not a longer lookalike', () => {
+    expect(isOfficial('https://www.fuelmeals.com/products/x', 'fuel meals chicken teriyaki')).toBe(true)
+    expect(isOfficial('https://www.tacobell.com/food/x', 'taco bell crunchwrap')).toBe(true)
+    expect(isOfficial('https://hardfuelmeals.com/product/x', 'fuel meals breakfast burrito')).toBe(false)
+    expect(isOfficial('https://fuelmealsvn.com/product/x', 'fuel meals chicken teriyaki')).toBe(false)
+  })
 })
 
 describe('groupItems', () => {

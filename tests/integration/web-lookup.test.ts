@@ -51,6 +51,17 @@ describe('researchMeal', () => {
     expect(r.groups[0].options).toHaveLength(1)
     expect(r.groups[0].options[0]).toMatchObject({ domain: 'fastfoodnutrition.org', official: false, nutrients: { energy: 720, protein: 38, carbohydrate: 78, fat: 32, saturated_fat: 12, sodium: 2600 } })
   })
+  it('leaves room for other sites when the official one has many pages', async () => {
+    const own = [1, 2, 3, 4, 5].map((i) => ({ url: `https://www.subway.com/blog/${i}`, title: 'Subway', snippet: '' }))
+    const fetched: string[] = []
+    await researchMeal(h.db, await getUser(h.db, alice.id), 'subway footlong', {
+      search: async () => [...own, { url: page.url, title: 'Fast Food Nutrition', snippet: '' }],
+      fetchPage: async (u) => (fetched.push(u), u === page.url ? page : null),
+    })
+    expect(fetched.filter((u) => u.includes('subway.com'))).toHaveLength(2)
+    expect(fetched).toContain(page.url)
+  })
+
   it('finds nothing when no page answers', async () => {
     const user = await getUser(h.db, alice.id)
     const r = await researchMeal(h.db, user, 'subway footlong', { search: async () => results, fetchPage: async () => null })

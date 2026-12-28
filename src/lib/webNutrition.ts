@@ -76,12 +76,15 @@ export function domainOf(url: string): string {
 
 const squash = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '')
 
-/** Is this page on the chain's own site? Its domain's first label is one of the query's words. */
+/** Is this page on the chain's own site? Its domain's first label is one query word, or two or three
+ *  in a row ("fuel meals" -> fuelmeals.com). It must match whole, so hardfuelmeals.com is not it. */
 export function isOfficial(url: string, query: string): boolean {
   const label = squash(domainOf(url).split('.')[0] ?? '')
   if (label.length < 3) return false
-  const words = query.split(/\s+/).map(squash).filter((w) => w.length >= 3)
-  return words.includes(label)
+  const words = query.split(/\s+/).map(squash).filter(Boolean)
+  for (let i = 0; i < words.length; i++)
+    for (let n = 1; n <= 3 && i + n <= words.length; n++) if (words.slice(i, i + n).join('') === label) return true
+  return false
 }
 
 const firstWord = (s: string | null) => (s ?? '').trim().split(/\s+/)[0] ?? ''
