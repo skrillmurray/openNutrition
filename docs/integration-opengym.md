@@ -11,8 +11,10 @@ the other's database. They may talk later through documented, versioned HTTP API
   `summary:read` (the default: daily totals, body weight, fasting timer, no foods) and/or `coach:read` (the
   coach view at `GET /api/v1/share`: totals, foods eaten, day notes, weight, measurements, check-ins). It is
   shown once, stored as SHA-256, revocable, and refused everywhere its scopes do not reach.
+  A third scope, `body:write`, can only add weigh-ins from a scale (see
+  [integration-weigh-in.md](integration-weigh-in.md)).
   `POST /api/v1/me/tokens` (session only) takes `{ "name": "…", "scopes": ["summary:read"] }`. Only the
-  self-grantable scopes `summary:read` and `coach:read` are accepted; anything else (unknown, empty list)
+  self-grantable scopes `summary:read`, `coach:read` and `body:write` are accepted; anything else (unknown, empty list)
   answers **400**. Duplicates collapse. `GET /api/v1/me/tokens` lists each token with its `scopes`.
 - **Shareable summary** (`GET /api/v1/integration/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`,
   `Authorization: Bearer on_…`):

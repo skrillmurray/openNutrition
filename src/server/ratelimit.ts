@@ -25,6 +25,8 @@ export const LIMITS = {
   export: { max: 10, windowMs: 60 * 60_000 },
   // "Send a test notification": a handful is plenty to see that it works
   pushTest: { max: 5, windowMs: 5 * 60_000 },
+  // a scale weighs a few people a few times a day; a loop in an automation should not fill the log
+  weighIn: { max: 60, windowMs: 60 * 60_000 },
 } satisfies Record<string, Limit>
 
 /** Returns seconds until retry when the limit is exceeded, else 0. */

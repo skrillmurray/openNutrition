@@ -649,8 +649,9 @@ export const bodyWeights = pgTable(
     date: date('date', { mode: 'string' }).notNull(),
     weightKg: real('weight_kg').notNull(),
     note: text('note'),
-    /** 'opengym' rows are kept in step with the linked openGym account; manual rows win */
-    source: text('source', { enum: ['manual', 'opengym'] }).notNull().default('manual'),
+    /** 'opengym' rows are kept in step with the linked openGym account, 'device' rows come from a
+     *  scale through POST /integration/weigh-in; manual rows win over both */
+    source: text('source', { enum: ['manual', 'opengym', 'device'] }).notNull().default('manual'),
     importId: uuid('import_id').references(() => userImports.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
