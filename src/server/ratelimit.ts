@@ -21,6 +21,8 @@ export const LIMITS = {
   aiAnalyze: { max: 20, windowMs: 60 * 60_000 },
   externalLookup: { max: 60, windowMs: 60_000 },
   externalSearch: { max: 10, windowMs: 60_000 },
+  // each one searches the web and runs the AI once
+  webLookup: { max: 20, windowMs: 60 * 60_000 },
   upload: { max: 30, windowMs: 60 * 60_000 },
   export: { max: 10, windowMs: 60 * 60_000 },
   // "Send a test notification": a handful is plenty to see that it works

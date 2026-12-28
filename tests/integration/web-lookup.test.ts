@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { freshDb, signUp } from '../helpers'
+import { call, freshDb, signUp } from '../helpers'
 import { excerpt, researchMeal } from '@/modules/ai/research'
 import { htmlToText } from '@/modules/sources/webpage'
 import { ProviderError } from '@/modules/sources/types'
 import { eq } from 'drizzle-orm'
 import { users } from '@/db/schema'
 import { resetConfig } from '@/server/config'
+import { POST as lookup } from '@/app/api/v1/foods/web-lookup/route'
+import { POST as save } from '@/app/api/v1/foods/web-lookup/save/route'
+import { GET as sources } from '@/app/api/v1/sources/route'
+import { GET as getFoodRoute } from '@/app/api/v1/foods/[id]/route'
+
 
 const page = { url: 'https://fastfoodnutrition.org/subway/italian-bmt/footlong', text: htmlToText(readFileSync(new URL('../fixtures/web/fastfood-bmt.html', import.meta.url), 'utf8')) }
 const results = [
@@ -64,5 +69,40 @@ describe('excerpt', () => {
     expect(e.length).toBeLessThanOrEqual(600)
     expect(e).toContain('Calories 720')
     expect(e).toContain('Protein 38g')
+  })
+})
+
+const checked = {
+  name: 'Italian B.M.T.', brand: 'Subway', size: 'Footlong', servingLabel: '1 footlong', servingGrams: null,
+  nutrients: { energy: 720, protein: 38, carbohydrate: 78, fat: 32 }, sourceUrl: page.url, domain: 'fastfoodnutrition.org', official: false, foundAt: '2026-12-27',
+}
+
+describe('web lookup routes', () => {
+  it('is off without a search engine', async () => {
+    const r = await call(lookup, 'POST', '/x', { cookie: alice.cookie, body: { query: 'subway footlong' } })
+    expect(r.status).toBe(503)
+    expect(r.json.error.code).toBe('search_unavailable')
+    const s = await call(sources as never, 'GET', '/x')
+    expect(s.json.sources.find((x: { id: string }) => x.id === 'web').live).toBe(false)
+  })
+  it('saves a pick as your own food, per serving, with its source', async () => {
+    const r = await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: checked } })
+    expect(r.status).toBe(201)
+    const f = r.json.food
+    expect(f).toMatchObject({ name: 'Italian B.M.T., Footlong', brand: 'Subway', basisUnit: 'serving', sourceUrl: page.url })
+    expect(f.nutrients.energy).toBe(720)
+    expect(f.attribution).toBe('As published at fastfoodnutrition.org on 2026-12-27')
+    const again = await call(getFoodRoute as never, 'GET', `/x`, { cookie: alice.cookie, params: { id: f.id } })
+    expect(again.status).toBe(200)
+  })
+  it('stores per 100 g when the page states the weight', async () => {
+    const r = await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: { ...checked, servingGrams: 480 } } })
+    expect(r.json.food.basisUnit).toBe('g')
+    expect(r.json.food.nutrients.energy).toBe(150)
+    expect(r.json.food.servings[0]).toMatchObject({ label: '1 footlong', quantity: 480, unit: 'g' })
+  })
+  it('refuses a source that is not a web page', async () => {
+    const r = await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: { ...checked, sourceUrl: 'javascript:alert(1)' } } })
+    expect(r.status).toBe(400)
   })
 })
