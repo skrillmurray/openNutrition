@@ -30,9 +30,11 @@ export interface VisionProvider {
 }
 
 export interface VisionTask {
-  kind: 'label' | 'text'
+  kind: 'label' | 'text' | 'research'
   prompt: string
   schema: object
+  /** a longer prompt than a photo's (pages read for "Find on the web"): the context the model needs */
+  contextTokens?: number
 }
 
 /**
@@ -132,7 +134,7 @@ function ollama(c: AiConfig): VisionProvider {
       // unstreamed answer would run into Node's 5-minute wait for response headers.
       const res = await send(
         `${base}/api/chat`,
-        { model: c.ollamaModel, stream: true, format: task?.schema ?? analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: task?.prompt ?? promptFor(locale), ...(img ? { images: [img] } : {}) }] },
+        { model: c.ollamaModel, stream: true, format: task?.schema ?? analysisJsonSchema, options: { temperature: 0, num_ctx: task?.contextTokens ?? 4096 }, messages: [{ role: 'user', content: task?.prompt ?? promptFor(locale), ...(img ? { images: [img] } : {}) }] },
         signal,
       )
       let out = ''
@@ -382,6 +384,15 @@ export function usesClaudeCode(c: AiConfig, userId: string): boolean {
   return c.claudeCodeUserId === userId || (c.claudeCodeUserIds ?? []).includes(userId)
 }
 
+/** The mock's answer to "Find on the web": one footlong read off page 0 (see e2e/mock-web.mjs). The
+ * second item's numbers are on no page, so the number check drops it. */
+export const MOCK_RESEARCH = {
+  items: [
+    { name: 'Italian B.M.T.', brand: 'Subway', size: 'Footlong', servingLabel: '1 footlong', servingGrams: null, energy: 720, protein: 38, carbohydrate: 78, fat: 32, saturated_fat: 12, sugars: null, fibre: null, sodium: 2600, page: 0 },
+    { name: 'Italian B.M.T.', brand: 'Subway', size: 'Footlong', servingLabel: '1 footlong', servingGrams: null, energy: 999, protein: 1, carbohydrate: 1, fat: 1, saturated_fat: null, sugars: null, fibre: null, sodium: null, page: 0 },
+  ],
+}
+
 /** A fixed answer for tests and demos. Says it is a mock in its uncertainties. */
 function mock(): VisionProvider {
   return {
@@ -389,6 +400,7 @@ function mock(): VisionProvider {
     model: 'mock-vision',
     thirdParty: false,
     async analyze(_img, _signal, _locale, task) {
+      if (task?.kind === 'research') return MOCK_RESEARCH
       if (task?.kind === 'text')
         return {
           isFood: true,
