@@ -34,6 +34,10 @@ const schema = z.object({
 
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
+  /** SearXNG base URL for "Find on the web" (its settings.yml must allow format json). Empty: off. */
+  WEB_SEARCH_URL: z.string().url().optional(),
+  /** Let "Find on the web" fetch pages on private addresses. Tests and e2e only. */
+  WEB_LOOKUP_ALLOW_PRIVATE: bool(false),
   OFF_USER_AGENT: z.string().default('openNutrition/0.1 (self-hosted; https://github.com/DuarteSantos8/openNutrition)'),
   OFF_TIMEOUT_MS: z.coerce.number().int().min(500).default(6000),
 
