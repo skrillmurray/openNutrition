@@ -11,7 +11,8 @@ import Icon from '@/components/Icon'
 import { ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { defaultAmount, unitOptions } from '@/components/units'
 import { sheetFoodFromFood } from '@/components/FoodSheet'
-import { api, invalidate, useApi } from '@/lib/client/api'
+import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
+import { sharedRecipeLink } from '@/lib/import/recipeLink'
 import { computeRecipe, type NutritionBasis } from '@/lib/nutrients/calc'
 import { CORE_CODES } from '@/lib/nutrients/registry'
 import type { Day, Food } from '@/lib/client/types'
@@ -118,7 +119,9 @@ function Editor({ recipe, copyOf = null, meal }: { recipe: RecipeDto | null; cop
       setLink('')
       toast(t('recipe.imported', { n: matched.length, of: r.ingredients.length }))
     } catch (e) {
-      toast(errorText(e, t), true)
+      // a page that refuses us or holds no recipe: its ingredient list can still be pasted
+      const unreadable = e instanceof ApiError && (e.code === 'fetch_failed' || (e.code === 'no_recipe' && sharedRecipeLink(link) !== null))
+      toast(unreadable ? t('recipe.unreadable') : errorText(e, t), true)
     } finally {
       setBusy(false)
     }

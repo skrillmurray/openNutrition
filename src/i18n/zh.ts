@@ -751,6 +751,7 @@ const zh: Record<MessageKey, string> = {
   'recipe.fetch': '抓取',
   'recipe.fromLinkHint': '支持大多数食谱网站。我们会把每种配料匹配到这里的食物，保存前请核对用量。',
   'recipe.imported': '已匹配 {n} 种，共 {of} 种配料。核对后即可保存。',
+  'recipe.unreadable': '无法读取该页面，或页面上没有食谱。请从页面复制配料清单，粘贴到这里。',
   'recipe.unplaced': '尚未匹配',
   'recipe.find': '查找',
   'recipe.setAmount': '设置用量',

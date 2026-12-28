@@ -748,6 +748,7 @@ const fr: Record<MessageKey, string> = {
   'recipe.fetch': 'Récupérer',
   'recipe.fromLinkHint': "Marche avec la plupart des sites de recettes. On associe chaque ingrédient à un aliment ici ; vérifie les quantités avant d'enregistrer.",
   'recipe.imported': '{n} ingrédients sur {of} associés. Vérifie, puis enregistre.',
+  'recipe.unreadable': 'Impossible de lire cette page, ou elle ne contient pas de recette. Copie la liste des ingrédients depuis la page et colle-la ici.',
   'recipe.unplaced': 'Pas encore associés',
   'recipe.find': 'Trouver',
   'recipe.setAmount': 'Indique une quantité',

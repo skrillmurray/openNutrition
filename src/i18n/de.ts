@@ -748,6 +748,7 @@ const de: Record<MessageKey, string> = {
   'recipe.fetch': 'Holen',
   'recipe.fromLinkHint': 'Klappt mit den meisten Rezeptseiten. Wir ordnen jede Zutat einem Lebensmittel zu; prüf die Mengen vor dem Speichern.',
   'recipe.imported': '{n} von {of} Zutaten zugeordnet. Kurz prüfen, dann speichern.',
+  'recipe.unreadable': 'Diese Seite ließ sich nicht lesen oder enthält kein Rezept. Kopiere die Zutatenliste von der Seite und füge sie hier ein.',
   'recipe.unplaced': 'Noch nicht zugeordnet',
   'recipe.find': 'Suchen',
   'recipe.setAmount': 'Menge eintragen',

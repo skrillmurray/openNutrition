@@ -735,6 +735,7 @@ const zhHant: Record<MessageKey, string> = {
   'recipe.fetch': '擷取',
   'recipe.fromLinkHint': '適用於大多數食譜網站。我們會把每項食材比對到這裡的食物，儲存前請確認份量。',
   'recipe.imported': '已比對 {n} / {of} 項食材。確認後再儲存。',
+  'recipe.unreadable': '無法讀取這個頁面，或頁面上沒有食譜。請從頁面複製食材清單，貼到這裡。',
   'recipe.unplaced': '尚未比對',
   'recipe.find': '尋找',
   'recipe.setAmount': '設定份量',

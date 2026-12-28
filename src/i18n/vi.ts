@@ -729,6 +729,7 @@ const vi: Record<MessageKey, string> = {
   'recipe.fetch': 'Tải về',
   'recipe.fromLinkHint': 'Dùng được với hầu hết trang công thức. Mỗi nguyên liệu sẽ được ghép với một thực phẩm ở đây; hãy kiểm tra lượng trước khi lưu.',
   'recipe.imported': 'Đã ghép {n} trên {of} nguyên liệu. Kiểm tra lại rồi lưu.',
+  'recipe.unreadable': 'Không đọc được trang đó, hoặc trang không có công thức. Hãy sao chép danh sách nguyên liệu trên trang và dán vào đây.',
   'recipe.unplaced': 'Chưa ghép được',
   'recipe.find': 'Tìm',
   'recipe.setAmount': 'Đặt lượng',

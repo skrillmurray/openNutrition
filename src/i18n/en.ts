@@ -747,6 +747,7 @@ const en = {
   'recipe.fetch': 'Fetch',
   'recipe.fromLinkHint': 'Works with most recipe sites. We match each ingredient to a food here; check the amounts before you save.',
   'recipe.imported': 'Matched {n} of {of} ingredients. Check them, then save.',
+  'recipe.unreadable': 'That page could not be read, or has no recipe on it. Copy the ingredient list from the page and paste it here instead.',
   'recipe.unplaced': 'Not matched yet',
   'recipe.find': 'Find',
   'recipe.setAmount': 'Set an amount',

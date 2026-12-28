@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+const fetched = vi.hoisted(() => [] as string[])
+
 // the page fetch is replaced here; the fetcher's own address checks have unit tests (recipe-import.test.ts)
 vi.mock('@/server/publicFetch', async (orig) => {
   const real = await orig<typeof import('@/server/publicFetch')>()
   return {
     ...real,
     fetchPublicText: async (url: string) => {
+      fetched.push(url)
       if (/127\.0\.0\.1|192\.168|evil\.example|^file:/.test(url)) {
         const { HttpError } = await import('@/server/http')
         throw new HttpError(400, 'bad_url', 'Links into private networks are not fetched')
@@ -69,8 +72,21 @@ describe('recipe import from a link', () => {
     expect(r.json.ingredients[0]).toMatchObject({ food: { name: 'Chicken, breast, raw' }, amount: 200, unit: 'g' })
     expect(r.json.ingredients[1]).toMatchObject({ food: null, line: '盐' })
   })
+  it('takes a shared message with a JustTheRecipe link and reads the recipe it points to', async () => {
+    const sharer = await signUp('sharer')
+    fetched.length = 0
+    const text = 'Check out this recipe for "Protein oats" on JustTheRecipe! https://www.justtherecipe.com/?url=https://recipes.example/oats?x=1'
+    const r = await call(importRecipe, 'POST', '/x', { cookie: sharer.cookie, body: { text } })
+    expect(r.status).toBe(200)
+    expect(fetched).toEqual(['https://recipes.example/oats?x=1'])
+    expect(r.json).toMatchObject({ name: 'Protein oats', url: 'https://recipes.example/oats?x=1' })
+    // a JustTheRecipe link sent as a link is opened the same way
+    fetched.length = 0
+    await call(importRecipe, 'POST', '/x', { cookie: sharer.cookie, body: { url: 'https://justtherecipe.com/?url=https%3A%2F%2Frecipes.example%2Foats' } })
+    expect(fetched).toEqual(['https://recipes.example/oats'])
+  })
   it('never fetches into private networks', async () => {
-    for (const url of ['http://127.0.0.1/x', 'http://192.168.1.159/', 'https://evil.example/r', 'file:///etc/passwd']) {
+    for (const url of ['http://127.0.0.1/x', 'http://192.168.1.159/', 'https://evil.example/r', 'file:///etc/passwd', 'https://www.justtherecipe.com/?url=http://192.168.1.159/']) {
       const r = await call(importRecipe, 'POST', '/x', { cookie: alice.cookie, body: { url } })
       expect(r.status).toBe(400)
     }

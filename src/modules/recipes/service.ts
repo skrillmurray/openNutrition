@@ -11,6 +11,7 @@ import { recipeFromHtml } from '@/lib/import/recipe'
 import { getFood } from '../foods/service'
 import { matchLine } from '../foods/match'
 import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
+import { sharedRecipeLink, unwrapRecipeLink } from '@/lib/import/recipeLink'
 
 export type Recipe = typeof recipes.$inferSelect
 export type RecipeIngredient = typeof recipeIngredients.$inferSelect
@@ -136,7 +137,7 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
  * Nothing is saved here; the editor shows the draft and saves it like any recipe.
  */
 export async function importRecipeFromUrl(db: Db, userId: string, url: string, locale?: string) {
-  const page = await fetchPublicText(url)
+  const page = await fetchPublicText(unwrapRecipeLink(url.trim()))
   const draft = recipeFromHtml(page.text, page.url)
   if (!draft) throw new HttpError(422, 'no_recipe', 'No recipe found on that page')
   const ingredients = []
@@ -156,6 +157,9 @@ export function pastedLines(text: string): string[] {
 
 /** A pasted ingredient list in, the same draft as from a link (no name, no servings). */
 export async function importRecipeFromText(db: Db, userId: string, text: string, locale?: string) {
+  // a shared message ("Check out this recipe ... https://...") is the page it links to
+  const shared = sharedRecipeLink(text)
+  if (shared) return importRecipeFromUrl(db, userId, shared, locale)
   const lines = pastedLines(text)
   if (!lines.length) throw new HttpError(422, 'no_recipe', 'No ingredients in that text')
   const ingredients = []
