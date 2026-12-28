@@ -10,7 +10,7 @@ import { resetConfig } from '@/server/config'
 import { POST as lookup } from '@/app/api/v1/foods/web-lookup/route'
 import { POST as save } from '@/app/api/v1/foods/web-lookup/save/route'
 import { GET as sources } from '@/app/api/v1/sources/route'
-import { GET as getFoodRoute } from '@/app/api/v1/foods/[id]/route'
+import { GET as getFoodRoute, PUT as putFood } from '@/app/api/v1/foods/[id]/route'
 
 
 const page = { url: 'https://fastfoodnutrition.org/subway/italian-bmt/footlong', text: htmlToText(readFileSync(new URL('../fixtures/web/fastfood-bmt.html', import.meta.url), 'utf8')) }
@@ -111,6 +111,34 @@ describe('web lookup routes', () => {
     expect(r.json.food.basisUnit).toBe('g')
     expect(r.json.food.nutrients.energy).toBe(150)
     expect(r.json.food.servings[0]).toMatchObject({ label: '1 footlong', quantity: 480, unit: 'g' })
+  })
+  it('keeps the exact numbers when it stores per 100 g', async () => {
+    const r = await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: { ...checked, servingGrams: 468, nutrients: { energy: 560, protein: 56, fat: 9 } } } })
+    const per100 = r.json.food.nutrients
+    expect((per100.energy * 468) / 100).toBeCloseTo(560, 6)
+    expect((per100.fat * 468) / 100).toBeCloseTo(9, 6)
+  })
+  describe('editing a food found on the web', () => {
+    const edit = (id: string, body: Record<string, unknown>) => call(putFood as never, 'PUT', '/x', { cookie: alice.cookie, params: { id }, body })
+    it('stays per serving when no weight is known, and says the numbers were changed', async () => {
+      const f = (await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: checked } })).json.food
+      const r = await edit(f.id, { name: f.name, brand: f.brand, basisUnit: 'serving', nutrients: { energy: 700, protein: 40 }, servings: [{ label: '1 footlong', quantity: 1, unit: 'serving' }] })
+      expect(r.status).toBe(200)
+      expect(r.json.food).toMatchObject({ basisUnit: 'serving', sourceUrl: page.url, attribution: 'Found at fastfoodnutrition.org on 2026-12-27, then changed by hand' })
+      expect(r.json.food.nutrients).toMatchObject({ energy: 700, protein: 40 })
+      expect(r.json.food.servings[0]).toMatchObject({ label: '1 footlong', quantity: 1, unit: 'serving' })
+      expect(r.json.food.qualityFlags).toContain('web_lookup')
+    })
+    it('moves to per 100 g once the weight is given', async () => {
+      const f = (await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: checked } })).json.food
+      const r = await edit(f.id, { name: f.name, basisUnit: 'g', nutrients: { energy: 150 }, servings: [{ label: '1 footlong', quantity: 480, unit: 'g' }] })
+      expect(r.json.food).toMatchObject({ basisUnit: 'g' })
+    })
+    it('does not turn a food weighed per 100 g into one per serving', async () => {
+      const id = (await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: { ...checked, servingGrams: 480 } } })).json.food.id
+      const r = await edit(id, { name: 'x', basisUnit: 'serving', nutrients: { energy: 700 }, servings: [] })
+      expect(r.status).toBe(400)
+    })
   })
   it('refuses a source that is not a web page', async () => {
     const r = await call(save, 'POST', '/x', { cookie: alice.cookie, body: { item: { ...checked, sourceUrl: 'javascript:alert(1)' } } })

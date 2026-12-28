@@ -40,6 +40,8 @@ export default function ContributePage() {
   const [vals, setVals] = useState<Record<string, number | null>>({})
   const [servingLabel, setServingLabel] = useState('')
   const [servingSize, setServingSize] = useState<number | null>(null)
+  // editing a food stored per serving with no weight (found on the web): it stays that way until a weight is typed
+  const [servingOnly, setServingOnly] = useState(false)
   const [pkg, setPkg] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,19 +62,23 @@ export default function ContributePage() {
     setBrand(f.brand ?? '')
     setBarcode(f.barcode ?? '')
     if (f.basisUnit === 'g' || f.basisUnit === 'ml') setBasis(f.basisUnit)
+    const s = f.servings?.[0]
+    // a food found on the web opens per serving, so the numbers read like the package or the menu
+    const perServing = f.basisUnit === 'serving' || (!!s && s.unit !== 'serving' && editId !== null && f.qualityFlags?.includes('web_lookup'))
+    const k = f.basisUnit === 'serving' || !perServing || !s ? 1 : s.quantity / 100
+    if (perServing) setPer('serving')
+    if (f.basisUnit === 'serving') setServingOnly(true)
     const v: Record<string, number | null> = {}
     for (const fld of FIELDS) {
-      const n = fld.key === 'salt' ? (f.nutrients.sodium !== undefined ? (f.nutrients.sodium / 1000) * 2.5 : undefined) : f.nutrients[fld.key as keyof typeof f.nutrients]
+      const per100 = fld.key === 'salt' ? (f.nutrients.sodium !== undefined ? (f.nutrients.sodium / 1000) * 2.5 : undefined) : f.nutrients[fld.key as keyof typeof f.nutrients]
+      const n = per100 === undefined ? undefined : per100 * k
       v[fld.key] = n === undefined ? null : fld.key === 'energy' && user.energyUnit === 'kj' ? Math.round(n * 4.184) : Math.round(n * 100) / 100
     }
     setVals(v)
-    const s = f.servings?.[0]
-    if (s && s.unit !== 'serving') {
-      setServingLabel(s.label)
-      setServingSize(s.quantity)
-    }
+    if (s) setServingLabel(s.label)
+    if (s && s.unit !== 'serving') setServingSize(s.quantity)
     setPkg(f.packageQuantity ?? null)
-  }, [existing.data, filled, user.energyUnit])
+  }, [existing.data, filled, user.energyUnit, editId])
   async function remove() {
     if (!editId || !window.confirm(t('common.confirmDelete'))) return
     setBusy(true)
@@ -126,6 +132,7 @@ export default function ContributePage() {
     setBusy(true)
     setError(null)
     const nutrients: Record<string, number> = {}
+    const keepServing = servingOnly && per === 'serving' && !servingSize
     const k = per === 'serving' && servingSize ? 100 / servingSize : 1
     for (const f of FIELDS) {
       const raw = vals[f.key]
@@ -142,9 +149,11 @@ export default function ContributePage() {
           name: name.trim(),
           brand: brand.trim() || null,
           barcode: barcode.trim() || null,
-          basisUnit: basis,
+          basisUnit: keepServing ? 'serving' : basis,
           nutrients,
-          servings: servingSize ? [{ label: servingLabel.trim() || t('food.servingLabel'), quantity: servingSize, unit: basis }] : [],
+          servings: keepServing
+            ? [{ label: servingLabel.trim() || t('food.servingLabel'), quantity: 1, unit: 'serving' }]
+            : servingSize ? [{ label: servingLabel.trim() || t('food.servingLabel'), quantity: servingSize, unit: basis }] : [],
           packageQuantity: pkg,
           ...(copyId ? { copyOf: copyId } : {}),
         },
@@ -207,8 +216,8 @@ export default function ContributePage() {
           {per === 'serving' && (
             <div className="mb-3">
               <label className="lbl" htmlFor="c-ss1">{t('contribute.servingSize')} ({basis})</label>
-              <NumberInput id="c-ss1" className="field on2" value={servingSize} onChange={setServingSize} />
-              <p className="small muted mt-1">{t('contribute.perServingHint')}</p>
+              <NumberInput id="c-ss1" className="field on2" value={servingSize} onChange={setServingSize} placeholder={servingOnly ? t('common.optional') : undefined} />
+              <p className="small muted mt-1">{t(servingOnly && !servingSize ? 'contribute.noWeightHint' : 'contribute.perServingHint')}</p>
             </div>
           )}
           <div className="form-grid">
@@ -240,7 +249,7 @@ export default function ContributePage() {
         </div>
         {error && <div className="banner bad" role="alert"><Icon name="warning" /><span>{error}</span></div>}
         <p className="small muted mb-3">{t('contribute.review')}</p>
-        <button className="btn primary" disabled={busy || !name.trim() || vals.energy === null || vals.energy === undefined || (per === 'serving' && !servingSize) || !filled}>{busy ? t('common.loading') : t('contribute.submit')}</button>
+        <button className="btn primary" disabled={busy || !name.trim() || vals.energy === null || vals.energy === undefined || (per === 'serving' && !servingSize && !servingOnly) || !filled}>{busy ? t('common.loading') : t('contribute.submit')}</button>
       </form>
       {editId && <button className="btn danger mt-2" onClick={remove} disabled={busy || !filled}><Icon name="trash" /> {t('common.delete')}</button>}
       <FoodSheet open={!!created} onClose={() => { setCreated(null); router.back() }} food={created} date={date} meal={meal} sourceKind={barcode ? 'barcode' : 'search'} />

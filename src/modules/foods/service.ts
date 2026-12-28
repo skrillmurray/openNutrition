@@ -501,6 +501,18 @@ export const contributionSchema = z.object({
   copyOf: z.string().uuid().nullish(),
 })
 
+/** An edit may also keep a food per serving: ones found on the web without a weight are stored that way. */
+export const contributionUpdateSchema = contributionSchema.extend({
+  basisUnit: z.enum(['g', 'ml', 'serving']),
+  servings: z.array(servingInput.extend({ unit: z.enum(['g', 'ml', 'serving']) })).max(10).default([]),
+})
+
+/** "As published at x on d" becomes "Found at x on d, then changed by hand" once the person edits it. */
+function editedAttribution(attribution: string): string {
+  const m = attribution.match(/^As published at (\S+) on (\S+)$/)
+  return m ? `Found at ${m[1]} on ${m[2]}, then changed by hand` : attribution
+}
+
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
   let bc = null
   if (input.barcode) {
@@ -554,8 +566,11 @@ async function ownFood(db: Db, user: User, id: string) {
 }
 
 /** Change a product you added. Others see the change after review again, unless an admin made it. */
-export async function updateContribution(db: Db, user: User, id: string, input: z.infer<typeof contributionSchema>): Promise<Food> {
+export async function updateContribution(db: Db, user: User, id: string, input: z.infer<typeof contributionUpdateSchema>): Promise<Food> {
   const before = await ownFood(db, user, id)
+  // per serving has no weight to scale by: only a food that already is one may stay one
+  if (input.basisUnit === 'serving' && before.basisUnit !== 'serving') throw new HttpError(400, 'invalid_basis', 'This food is stored per 100, not per serving')
+  const web = before.qualityFlags.includes('web_lookup')
   let bc = null
   if (input.barcode) {
     bc = normalizeBarcode(input.barcode)
@@ -565,7 +580,9 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
   }
   const nutrients = cleanNutrients(input.nutrients)
   if (nutrients.energy === undefined) throw new HttpError(400, 'energy_required', 'Energy (kcal) is required')
-  const servings = input.servings.map((s, i) => ({ id: `s${i + 1}`, ...s }))
+  const servings = input.basisUnit === 'serving'
+    ? [{ id: 's1', label: input.servings[0]?.label ?? before.servings[0]?.label ?? 'serving', quantity: 1, unit: 'serving' as const }]
+    : input.servings.filter((s) => s.unit !== 'serving').map((s, i) => ({ id: `s${i + 1}`, ...s }))
   const [row] = await db
     .update(foods)
     .set({
@@ -578,11 +595,12 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
       density: input.density ?? null,
       servings,
       defaultServingId: servings[0]?.id ?? null,
-      packageQuantity: input.packageQuantity ?? null,
-      packageUnit: input.packageQuantity ? input.basisUnit : null,
+      packageQuantity: input.basisUnit === 'serving' ? null : (input.packageQuantity ?? null),
+      packageUnit: input.packageQuantity && input.basisUnit !== 'serving' ? input.basisUnit : null,
       ingredientsText: input.ingredientsText ?? before.ingredientsText,
       completeness: completeness(nutrients),
-      qualityFlags: energyLooksInconsistent(nutrients) ? ['energy_inconsistent'] : [],
+      qualityFlags: [...(web ? ['web_lookup'] : []), ...(energyLooksInconsistent(nutrients) ? ['energy_inconsistent'] : [])],
+      ...(web ? { attribution: editedAttribution(before.attribution) } : {}),
       status: user.role === 'admin' ? before.status : 'pending',
       searchText: searchKey(input.name, input.brand),
       updatedAt: new Date(),

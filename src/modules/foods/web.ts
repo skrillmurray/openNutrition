@@ -28,7 +28,7 @@ export const checkedItemSchema = z.object({
 export async function saveWebFood(db: Db, user: User, item: CheckedItem): Promise<Food> {
   const perServing = cleanNutrients(item.nutrients)
   const grams = item.servingGrams
-  const nutrients = grams ? cleanNutrients(Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, Math.round((v * 100) / grams * 10) / 10]))) : perServing
+  const nutrients = grams ? cleanNutrients(Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, (v * 100) / grams]))) : perServing
   const name = nameWithSize(item)
   const servings = grams ? [{ id: 's1', label: item.servingLabel, quantity: grams, unit: 'g' as const }] : [{ id: 's1', label: item.servingLabel, quantity: 1, unit: 'serving' as const }]
   const [row] = await db

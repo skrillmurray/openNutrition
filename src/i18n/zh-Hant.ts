@@ -772,6 +772,7 @@ const zhHant: Record<MessageKey, string> = {
   'contribute.perServing': '每份',
   'contribute.unit': '單位',
   'contribute.perServingHint': '照營養標示上每份的數值填寫。儲存時會換算成每 100 的量，任何份量都能換算。',
+  'contribute.noWeightHint': '不知道一份的重量，所以數值仍按每份儲存。秤一下並填入重量，就會改為按每 100 儲存。',
   'contribute.servingLabel': '份的名稱',
   'contribute.servingSize': '每份大小',
   'contribute.packageSize': '包裝大小',

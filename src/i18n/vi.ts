@@ -1701,6 +1701,7 @@ const vi: Record<MessageKey, string> = {
   'contribute.perServing': "Một khẩu phần",
   'contribute.unit': "Đơn vị",
   'contribute.perServingHint': "Nhập các giá trị như in trên nhãn cho một khẩu phần. Chúng được lưu theo 100 và tự quy đổi cho mọi lượng.",
+  'contribute.noWeightHint': 'Chưa biết khối lượng của một khẩu phần, nên các giá trị vẫn tính theo khẩu phần. Hãy cân và nhập khối lượng, khi đó sẽ được lưu theo 100.',
   'welcome.resting': "Năng lượng nghỉ đã đo (không bắt buộc)",
   'welcome.restingHint': "Chỉ khi đã được đo, ví dụ bằng đo nhiệt lượng gián tiếp. Để trống: ước tính từ tuổi, chiều cao và cân nặng.",
   'rings.colour.cherry': "Anh đào",

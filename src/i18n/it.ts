@@ -788,6 +788,7 @@ const it: Record<MessageKey, string> = {
   'contribute.perServing': 'Una porzione',
   'contribute.unit': 'Unità',
   'contribute.perServingHint': 'Inserisci i valori come stampati per una porzione. Vengono salvati per 100 e si adattano a qualsiasi quantità.',
+  'contribute.noWeightHint': 'Il peso di una porzione non è noto, quindi i valori restano per porzione. Pesala e inserisci il peso: verranno salvati per 100.',
   'contribute.servingLabel': 'Nome della porzione',
   'contribute.servingSize': 'Dimensione porzione',
   'contribute.packageSize': 'Dimensione della confezione',

@@ -788,6 +788,7 @@ const fr: Record<MessageKey, string> = {
   'contribute.perServing': 'Une portion',
   'contribute.unit': 'Unité',
   'contribute.perServingHint': "Saisis les valeurs telles qu'imprimées pour une portion. Elles sont enregistrées pour 100 et s'adaptent à toute quantité.",
+  'contribute.noWeightHint': "Le poids d'une portion n'est pas connu, les valeurs restent donc par portion. Pèse-la et saisis le poids : elles seront enregistrées pour 100.",
   'contribute.servingLabel': 'Nom de la portion',
   'contribute.servingSize': 'Taille de portion',
   'contribute.packageSize': "Taille de l'emballage",

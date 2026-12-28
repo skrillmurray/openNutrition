@@ -787,6 +787,7 @@ const en = {
   'contribute.perServing': 'One serving',
   'contribute.unit': 'Unit',
   'contribute.perServingHint': 'Type the values as printed for one serving. They are saved per 100 and scale to any amount.',
+  'contribute.noWeightHint': 'The weight of one serving is not known, so the values stay per serving. Weigh it and type the weight, and they are saved per 100.',
   'contribute.servingLabel': 'Serving name',
   'contribute.servingSize': 'Serving size',
   'contribute.packageSize': 'Package size',

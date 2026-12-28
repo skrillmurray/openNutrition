@@ -791,6 +791,7 @@ const zh: Record<MessageKey, string> = {
   'contribute.perServing': '一份',
   'contribute.unit': '单位',
   'contribute.perServingHint': '按一份标注的数值填写，保存时会换算成每 100，并可随用量缩放。',
+  'contribute.noWeightHint': '不知道一份的重量，所以数值仍按每份保存。称一下并填写重量，就会改为按每 100 保存。',
   'contribute.servingLabel': '份量名称',
   'contribute.servingSize': '每份大小',
   'contribute.packageSize': '包装规格',

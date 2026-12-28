@@ -788,6 +788,7 @@ const es: Record<MessageKey, string> = {
   'contribute.perServing': 'Una ración',
   'contribute.unit': 'Unidad',
   'contribute.perServingHint': 'Escribe los valores tal como aparecen para una ración. Se guardan por 100 y se ajustan a cualquier cantidad.',
+  'contribute.noWeightHint': 'No se conoce el peso de una ración, así que los valores quedan por ración. Pésala y escribe el peso, y se guardarán por 100.',
   'contribute.servingLabel': 'Nombre de la ración',
   'contribute.servingSize': 'Tamaño de ración',
   'contribute.packageSize': 'Tamaño del envase',
