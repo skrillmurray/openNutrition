@@ -33,6 +33,7 @@ export default defineConfig({
   webServer: [
     { command: 'node e2e/mock-off.mjs', url: 'http://localhost:3299/health', reuseExistingServer: false },
     { command: 'node e2e/mock-opengym.mjs', url: 'http://localhost:3298/health', reuseExistingServer: false },
+    { command: 'node e2e/mock-web.mjs', url: 'http://localhost:3297/health', reuseExistingServer: false },
     {
       command: 'sh e2e/start-app.sh',
       url: `http://localhost:${PORT}/api/v1/health`,
@@ -43,6 +44,8 @@ export default defineConfig({
         AI_PROVIDER: 'mock',
         OFF_BASE_URL: 'http://localhost:3299',
         OPENGYM_URL: 'http://localhost:3298',
+        WEB_SEARCH_URL: 'http://localhost:3297',
+        WEB_LOOKUP_ALLOW_PRIVATE: 'true',
         DSLD_ENABLED: 'false',
         USDA_ENABLED: 'false',
         UPLOAD_DIR: 'e2e/.tmp/uploads',
